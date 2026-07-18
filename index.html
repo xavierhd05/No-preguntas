@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Una carta para ti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Petit+Formal+Script&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wine:#3a0f1e;
+    --wine-deep:#2a0a16;
+    --blush:#f6e4dc;
+    --paper:#fbf1e8;
+    --gold:#c89a5b;
+    --gold-soft:#e3c48a;
+    --ink:#3a1f1a;
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    height:100%;
+    min-height:100dvh;
+    margin:0;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(200,154,91,0.10), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(200,154,91,0.08), transparent 50%),
+      var(--wine);
+    font-family:'Cormorant Garamond', serif;
+    color:var(--ink);
+    overflow:hidden;
+  }
+
+  .stage{
+    position:relative;
+    width:100%;
+    height:100vh;
+    height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 1rem;
+  }
+
+  /* subtle floating hearts in background */
+  .heart{
+    position:absolute;
+    color:var(--gold-soft);
+    opacity:0.18;
+    font-size:1.4rem;
+    animation:drift 14s linear infinite;
+    pointer-events:none;
+    user-select:none;
+  }
+  @keyframes drift{
+    0%{ transform:translateY(0) rotate(0deg); opacity:0; }
+    10%{ opacity:0.22; }
+    90%{ opacity:0.15; }
+    100%{ transform:translateY(-110vh) rotate(20deg); opacity:0; }
+  }
+
+  /* ===== ENVELOPE ===== */
+  .envelope-wrap{
+    position:relative;
+    width:min(90vw, 380px);
+    aspect-ratio: 3 / 2;
+    cursor:pointer;
+    perspective:1400px;
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  .envelope-wrap.hidden{
+    opacity:0;
+    transform:scale(.85);
+    pointer-events:none;
+  }
+
+  .envelope-hint{
+    position:absolute;
+    bottom:-2.6rem;
+    left:0; right:0;
+    text-align:center;
+    color:var(--gold-soft);
+    font-size:1.05rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    opacity:.85;
+    animation:pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:.55;}
+    50%{opacity:1;}
+  }
+
+  .envelope{
+    position:absolute;
+    inset:0;
+    background:linear-gradient(155deg, #fbf1e8, #f1ddce);
+    border-radius:6px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,.55), 0 0 0 1px rgba(200,154,91,.25);
+  }
+
+  .envelope::before{ /* left triangle shading */
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      linear-gradient(135deg, transparent 49.6%, rgba(0,0,0,0.06) 50%, transparent 50.4%),
+      linear-gradient(45deg, transparent 49.6%, rgba(0,0,0,0.06) 50%, transparent 50.4%);
+    border-radius:6px;
+  }
+
+  .flap{
+    position:absolute;
+    top:0; left:0; right:0;
+    height:58%;
+    background:linear-gradient(160deg, #f3ddcd, #e7c5ae);
+    clip-path: polygon(0 0, 100% 0, 50% 78%);
+    transform-origin: top center;
+    transform-style:preserve-3d;
+    transition: transform 0.9s cubic-bezier(.6,-0.28,.35,1.4);
+    z-index:5;
+    border-radius: 6px 6px 0 0;
+  }
+  .envelope-wrap.open .flap{
+    transform: rotateX(180deg);
+    z-index:1;
+  }
+
+  .seal{
+    position:absolute;
+    top:38%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:52px;
+    height:52px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #8a2035, var(--wine-deep));
+    box-shadow:0 3px 8px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.08);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--gold-soft);
+    font-size:1.3rem;
+    z-index:6;
+    transition:opacity .3s ease, transform .3s ease;
+  }
+  .envelope-wrap.open .seal{
+    opacity:0;
+    transform:translate(-50%,-50%) scale(0.5);
+  }
+
+  .letter-peek{
+    position:absolute;
+    left:6%; right:6%;
+    bottom:8%;
+    height:60%;
+    background:var(--paper);
+    border-radius:4px;
+    box-shadow:0 -2px 10px rgba(0,0,0,.08);
+    z-index:2;
+    transition: transform .8s cubic-bezier(.2,.8,.2,1) .15s, bottom .8s ease .15s;
+  }
+  .envelope-wrap.open .letter-peek{
+    transform: translateY(-78%);
+  }
+
+  .envelope-body{
+    position:absolute;
+    inset:0;
+    background:linear-gradient(150deg,#f1ddce,#e6c7ac);
+    border-radius:6px;
+    clip-path: polygon(0 100%, 0 22%, 50% 62%, 100% 22%, 100% 100%);
+    z-index:3;
+  }
+
+  /* ===== LETTER SCENES ===== */
+  .letter-scene{
+    position:absolute;
+    width:min(92vw, 460px);
+    max-height: min(88dvh, 620px);
+    overflow-y:auto;
+    background:var(--paper);
+    border-radius:8px;
+    box-shadow:0 30px 60px -15px rgba(0,0,0,.6), 0 0 0 1px rgba(200,154,91,.2);
+    padding: clamp(1.6rem, 6vw, 2.6rem) clamp(1.2rem, 5vw, 2rem) clamp(1.4rem, 5vw, 2.2rem);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    opacity:0;
+    transform:translateY(30px) scale(.96);
+    pointer-events:none;
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  .letter-scene.active{
+    opacity:1;
+    transform:translateY(0) scale(1);
+    pointer-events:auto;
+  }
+
+  .letter-scene::before{
+    content:"";
+    position:absolute;
+    inset:10px;
+    border:1px solid rgba(200,154,91,.45);
+    border-radius:4px;
+    pointer-events:none;
+  }
+
+  .ornament{
+    font-size:clamp(1.1rem, 4vw, 1.5rem);
+    color:var(--gold);
+    margin-bottom:1rem;
+    letter-spacing:.3em;
+  }
+
+  .script-title{
+    font-family:'Petit Formal Script', cursive;
+    font-size:clamp(1.7rem, 8vw, 2.4rem);
+    color:var(--wine);
+    margin:0 0 1.2rem;
+    line-height:1.2;
+  }
+
+  .letter-text{
+    font-size:clamp(1.05rem, 4.5vw, 1.35rem);
+    line-height:1.6;
+    color:var(--ink);
+    margin:0 0 2rem;
+    max-width:34ch;
+  }
+
+  .choice-row{
+    position:relative;
+    display:flex;
+    flex-wrap:wrap;
+    gap:1.2rem;
+    justify-content:center;
+    width:100%;
+    min-height:130px;
+  }
+
+  .btn{
+    font-family:'Cormorant Garamond', serif;
+    font-size:clamp(1.05rem, 4.2vw, 1.15rem);
+    font-weight:600;
+    letter-spacing:.06em;
+    padding:.75rem 1.9rem;
+    min-height:44px;
+    border-radius:999px;
+    border:1.5px solid var(--wine);
+    background:transparent;
+    color:var(--wine);
+    cursor:pointer;
+    transition:background .25s ease, color .25s ease, transform .2s ease, opacity .4s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .btn:hover{
+    background:var(--wine);
+    color:var(--paper);
+  }
+  .btn.gold{
+    border-color:var(--gold);
+    color:var(--wine);
+    background:var(--gold-soft);
+  }
+  .btn.gold:hover{
+    background:var(--gold);
+  }
+
+  .btn-choice{
+    width: clamp(84px, 22vw, 104px);
+    height: 48px;
+    padding: 0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .btn-dodge{
+    position:absolute;
+    transition: top .28s ease, left .28s ease, transform .15s ease, opacity .4s ease;
+  }
+
+  .btn-yo-gone{
+    opacity:0;
+    transform:scale(.7);
+    pointer-events:none;
+  }
+
+  .btn-tu-center{
+    animation: tuPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes tuPulse{
+    0%,100%{ box-shadow:0 0 0 0 rgba(200,154,91,.5); }
+    50%{ box-shadow:0 0 0 7px rgba(200,154,91,0); }
+  }
+
+  .final-full{
+    font-size:1.9rem;
+    line-height:1.4;
+    max-width:32ch;
+  }
+
+  .final-emoji{
+    font-size:1.6rem;
+    margin-top:.3rem;
+  }
+
+  .signature{
+    margin-top:1.6rem;
+    font-family:'Petit Formal Script', cursive;
+    font-size:1.6rem;
+    color:var(--gold);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+
+  <div class="envelope-wrap" id="envelopeWrap">
+    <div class="envelope">
+      <div class="envelope-body"></div>
+      <div class="letter-peek"></div>
+      <div class="flap"></div>
+      <div class="seal">♥</div>
+    </div>
+    <div class="envelope-hint">Toca para abrir</div>
+  </div>
+
+  <!-- Letter 1: the question -->
+  <div class="letter-scene" id="letter1">
+    <div class="ornament">✦ ✦ ✦</div>
+    <p class="script-title">Pregunta rápida</p>
+    <p class="letter-text">¿Quién manda en la relación?</p>
+    <div class="choice-row" id="choiceRow">
+      <button class="btn btn-choice" id="btnTu">Tú</button>
+      <button class="btn gold btn-choice btn-dodge" id="btnYo">Yo</button>
+    </div>
+  </div>
+
+  <!-- Letter 2 -->
+  <div class="letter-scene" id="letter2">
+    <div class="ornament">✦ ✦ ✦</div>
+    <p class="letter-text" style="font-size:1.4rem;">
+      Exacto, aquí mando yo<br>
+      <span style="font-size:1.05rem; opacity:.85;">(No mentira, es bromita mi amor, ahora sí en serio)</span>
+    </p>
+    <button class="btn" id="btnClickHere" style="margin-top:1rem;">Click Here</button>
+  </div>
+
+  <!-- Letter 3: final -->
+  <div class="letter-scene" id="letter3">
+    <div class="ornament">✦ ✦ ✦</div>
+    <p class="script-title final-full">
+      Aunque tú mandes yo te voy a enseñar el significado de paciencia, porque de mi lado ya no te vas, mi amor <span class="final-emoji">😛❤️</span>
+    </p>
+    <div class="signature">Eres solamente mía</div>
+  </div>
+
+</div>
+
+<script>
+  const stage = document.getElementById('stage');
+
+  // background floating hearts
+  const heartsSymbols = ['♥','❤','♡'];
+  for(let i=0;i<32;i++){
+    const h = document.createElement('div');
+    h.className='heart';
+    h.textContent = heartsSymbols[Math.floor(Math.random()*heartsSymbols.length)];
+    h.style.left = Math.random()*100+'%';
+    h.style.animationDelay = (Math.random()*14)+'s';
+    h.style.animationDuration = (10+Math.random()*8)+'s';
+    h.style.fontSize = (1+Math.random()*1.4)+'rem';
+    stage.appendChild(h);
+  }
+
+  const envelopeWrap = document.getElementById('envelopeWrap');
+  const letter1 = document.getElementById('letter1');
+  const letter2 = document.getElementById('letter2');
+  const letter3 = document.getElementById('letter3');
+
+  function showScene(scene){
+    [letter1, letter2, letter3].forEach(s => s.classList.remove('active'));
+    scene.classList.add('active');
+  }
+
+  // Dodging "Yo" button
+  const btnYo = document.getElementById('btnYo');
+  const choiceRow = document.getElementById('choiceRow');
+  const btnTu = document.getElementById('btnTu');
+
+  // position initially beside "Tú", stacking below on narrow screens
+  function initYoPosition(){
+    const tuRect = btnTu.getBoundingClientRect();
+    const rowRect = choiceRow.getBoundingClientRect();
+    const gap = 24;
+    const yoW = btnYo.offsetWidth;
+    const yoH = btnYo.offsetHeight;
+
+    const tuLeft = tuRect.left - rowRect.left;
+    const tuTop = tuRect.top - rowRect.top;
+
+    let left = tuLeft + tuRect.width + gap;
+    let top = tuTop + (tuRect.height - yoH) / 2;
+
+    if(left + yoW > rowRect.width){
+      // not enough horizontal room: stack below, centered
+      left = Math.max(0, Math.min(tuLeft + (tuRect.width - yoW) / 2, rowRect.width - yoW));
+      top = tuTop + tuRect.height + 16;
+    }
+
+    btnYo.style.left = left + 'px';
+    btnYo.style.top = top + 'px';
+  }
+
+  envelopeWrap.addEventListener('click', () => {
+    if(envelopeWrap.classList.contains('open')) return;
+    envelopeWrap.classList.add('open');
+    setTimeout(() => {
+      envelopeWrap.classList.add('hidden');
+      showScene(letter1);
+      // wait for the scene's opacity/transform transition so layout is stable
+      setTimeout(initYoPosition, 350);
+    }, 750);
+  });
+
+  let yoAttempts = 0;
+
+  function dodge(countAsAttempt){
+    const rowRect = choiceRow.getBoundingClientRect();
+    const btnW = btnYo.offsetWidth;
+    const btnH = btnYo.offsetHeight;
+    const tuRect = btnTu.getBoundingClientRect();
+
+    const maxLeft = Math.max(rowRect.width - btnW, 0);
+    const maxTop = Math.max(rowRect.height - btnH, 0);
+
+    // Tú's box in row-relative coordinates, padded with a safety margin
+    const margin = 14;
+    const tuLeft = (tuRect.left - rowRect.left) - margin;
+    const tuRight = (tuRect.right - rowRect.left) + margin;
+    const tuTop = (tuRect.top - rowRect.top) - margin;
+    const tuBottom = (tuRect.bottom - rowRect.top) + margin;
+
+    let newLeft, newTop, tries = 0, overlaps;
+    do{
+      newLeft = Math.random() * maxLeft;
+      newTop = Math.random() * maxTop;
+      overlaps = !(
+        newLeft + btnW < tuLeft ||
+        newLeft > tuRight ||
+        newTop + btnH < tuTop ||
+        newTop > tuBottom
+      );
+      tries++;
+    } while(overlaps && tries < 20);
+
+    btnYo.style.left = newLeft + 'px';
+    btnYo.style.top = newTop + 'px';
+
+    if(countAsAttempt){
+      yoAttempts++;
+      if(yoAttempts >= 2){
+        btnYo.classList.add('btn-yo-gone');
+        btnTu.classList.add('btn-tu-center');
+      }
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    if(letter1.classList.contains('active')) initYoPosition();
+  });
+
+  btnYo.addEventListener('mouseenter', () => dodge(false));
+  btnYo.addEventListener('pointerdown', (e) => { e.preventDefault(); dodge(true); });
+
+  document.getElementById('btnTu').addEventListener('click', () => {
+    showScene(letter2);
+  });
+
+  document.getElementById('btnClickHere').addEventListener('click', () => {
+    showScene(letter3);
+  });
+</script>
+
+</body>
+</html>
